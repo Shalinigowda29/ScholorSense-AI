@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import { authenticate, authorize } from '../middleware/auth.js';
+import { myProfile } from '../controllers/healthController.js';
+import { overview,listStudents,createStudent,listDepartments,createDepartment,listSubjects,createSubject,saveAttendance,addAssessment,addResult,studentProfile } from '../controllers/academicController.js';
+const router=Router(); router.use(authenticate);
+router.get('/me', authorize('STUDENT'), myProfile);
+router.get('/overview',authorize('ADMIN','FACULTY'),overview);
+router.get('/students',authorize('ADMIN','FACULTY'),listStudents);
+router.post('/students',authorize('ADMIN'),createStudent);
+router.get('/students/:studentId',authorize('ADMIN','FACULTY','STUDENT'),studentProfile);
+router.get('/departments',authorize('ADMIN','FACULTY'),listDepartments);
+router.post('/departments',authorize('ADMIN'),createDepartment);
+router.get('/subjects',authorize('ADMIN','FACULTY','STUDENT'),listSubjects);
+router.post('/subjects',authorize('ADMIN'),createSubject);
+router.post('/attendance',authorize('ADMIN','FACULTY'),saveAttendance);
+router.post('/assessments',authorize('ADMIN','FACULTY'),addAssessment);
+router.post('/results',authorize('ADMIN','FACULTY'),addResult);
+export default router;

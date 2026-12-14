@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         String   // ADMIN, FACULTY, STUDENT
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  student      Student?
+  faculty      Faculty?
+}
+
+model Department {
+  id        String    @id @default(uuid())
+  code      String    @unique
+  name      String
+  students  Student[]
+  faculty   Faculty[]
+  subjects  Subject[]
+  createdAt DateTime  @default(now())
+}
+
+model Student {
+  id           String       @id @default(uuid())
+  usn          String       @unique
+  fullName     String
+  semester     Int
+  userId       String       @unique
+  departmentId String
+  user         User         @relation(fields: [userId], references: [id])
+  department   Department   @relation(fields: [departmentId], references: [id])
+  enrollments  Enrollment[]
+  attendance   Attendance[]
+  assessments  Assessment[]
+  results      AcademicResult[]
+  predictions  Prediction[]
+  recommendations Recommendation[]
+  createdAt    DateTime     @default(now())
+  @@index([departmentId, semester])
+}
+
+model Faculty {
+  id           String       @id @default(uuid())
+  employeeCode String       @unique
+  fullName     String
+  userId       String       @unique
+  departmentId String
+  user         User         @relation(fields: [userId], references: [id])
+  department   Department   @relation(fields: [departmentId], references: [id])
+  assignments FacultyAssignment[]
+}
+
+model Semester {
+  id           String    @id @default(uuid())
+  number       Int
+  academicYear String
+  subjects     Subject[]
+  @@unique([number, academicYear])
+}
+
+model Subject {
+  id           String       @id @default(uuid())
+  code         String
+  name         String
+  credits      Int          @default(3)
+  departmentId String
+  semesterId   String
+  department   Department   @relation(fields: [departmentId], references: [id])
+  semester     Semester     @relation(fields: [semesterId], references: [id])
+  enrollments  Enrollment[]
+  assessments  Assessment[]
+  attendance   Attendance[]
+  results      AcademicResult[]
+  assignments  FacultyAssignment[]
+  @@unique([code, semesterId])
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  studentId String
+  subjectId String
+  student   Student  @relation(fields: [studentId], references: [id])
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  createdAt DateTime @default(now())
+  @@unique([studentId, subjectId])
+}
+
+model FacultyAssignment {
+  id        String  @id @default(uuid())
+  facultyId String
+  subjectId String
+  faculty   Faculty @relation(fields: [facultyId], references: [id])
+  subject   Subject @relation(fields: [subjectId], references: [id])
+  @@unique([facultyId, subjectId])
+}
+
+model Attendance {
+  id              String   @id @default(uuid())
+  studentId       String
+  subjectId       String
+  classesHeld     Int
+  classesAttended Int
+  recordedAt      DateTime @default(now())
+  student         Student  @relation(fields: [studentId], references: [id])
+  subject         Subject  @relation(fields: [subjectId], references: [id])
+  @@unique([studentId, subjectId])
+}
+
+model Assessment {
+  id         String   @id @default(uuid())
+  studentId  String
+  subjectId  String
+  title      String
+  score      Float
+  maxScore   Float
+  assessedAt DateTime @default(now())
+  student    Student  @relation(fields: [studentId], references: [id])
+  subject    Subject  @relation(fields: [subjectId], references: [id])
+  @@index([studentId, subjectId])
+}
+
+model AcademicResult {
+  id         String   @id @default(uuid())
+  studentId  String
+  subjectId  String
+  semesterNo Int
+  score      Float
+  maxScore   Float
+  resultDate DateTime?
+  student    Student  @relation(fields: [studentId], references: [id])
+  subject    Subject  @relation(fields: [subjectId], references: [id])
+  @@unique([studentId, subjectId, semesterNo])
+}
+
+model Prediction {
+  id             String   @id @default(uuid())
+  studentId      String
+  modelVersion   String
+  predictedScore Float?
+  riskLevel      String?
+  explanation    String?
+  createdAt      DateTime @default(now())
+  student        Student  @relation(fields: [studentId], references: [id])
+  @@index([studentId, createdAt])
+}
+
+model Recommendation {
+  id        String   @id @default(uuid())
+  studentId String
+  category  String
+  message   String
+  createdAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id])
+}
+
+model ModelVersion {
+  id        String   @id @default(uuid())
+  name      String
+  version   String
+  metrics   String?
+  createdAt DateTime @default(now())
+  @@unique([name, version])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
